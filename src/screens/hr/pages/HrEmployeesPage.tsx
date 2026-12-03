@@ -356,6 +356,7 @@ export default function HrEmployeesPage() {
         </>
       }
     >
+    <div className="w-full min-w-0 max-w-full space-y-4">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Search & filter</CardTitle>
@@ -451,107 +452,107 @@ export default function HrEmployeesPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="p-0">
+      <Card className="w-full min-w-0 max-w-full">
+        <CardContent className="w-full min-w-0 max-w-full p-0">
           {loading ? (
             <div className="p-6 text-sm text-gray-500">Loading employees…</div>
           ) : employees.length === 0 ? (
             <div className="p-6 text-sm text-gray-500">No employees found for the selected filters.</div>
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Staff No.</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Job Title</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Department / Office</TableHead>
-                    <TableHead>Supervisor</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {employees.map((e) => (
-                    <TableRow key={e.id}>
-                      <TableCell className="font-mono text-xs">{e.staffNumber}</TableCell>
-                      <TableCell className="font-medium">{e.firstName} {e.lastName}</TableCell>
-                      <TableCell>
-                        <div>{e.role}</div>
-                        {(e.leadershipRoles ?? []).map((r) => (
-                          <Badge key={r} variant="outline" className="mt-1 mr-1 text-[11px] font-normal">
-                            {r}
-                          </Badge>
-                        ))}
-                      </TableCell>
-                      <TableCell>
-                        <div>{e.staffCategory ? CATEGORY_LABEL[e.staffCategory] : '-'}</div>
-                        {e.academicRankLabel && (
-                          <div className="text-xs text-muted-foreground">{e.academicRankLabel}</div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {placementOf(e) ? (
-                          <>
-                            <div>{placementOf(e)}</div>
-                            {e.departmentId && (
-                              <div className="text-xs text-muted-foreground">
-                                {e.schoolName || schoolName(e.schoolId)}
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <Badge variant="destructive">Not placed</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {e.supervisorName ? (
-                          <>
-                            <div>{e.supervisorName}</div>
-                            {e.supervisorSource !== 'explicit' && (
-                              <div className="text-xs text-muted-foreground">
-                                {e.supervisorSource === 'department' ? 'Head of department' : 'From organisation structure'}
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <Badge variant="destructive">Missing</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{e.status || 'Active'}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setViewing(e)}>
-                              <Eye className="mr-2 h-4 w-4" /> View
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openEdit(e)}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => void printBadge(e.id)}>
-                              <QrCode className="mr-2 h-4 w-4" /> Print attendance badge
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-red-600"
-                              onClick={() => setDeleteTarget(e)}
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" /> Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
+              <div className="block w-full min-w-0 max-w-full overflow-x-auto">
+                <Table className="w-full table-fixed">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="whitespace-normal w-20">Staff No.</TableHead>
+                      <TableHead className="whitespace-normal w-32">Name</TableHead>
+                      <TableHead className="whitespace-normal w-64">Job Title</TableHead>
+                      <TableHead className="whitespace-normal w-24">Category</TableHead>
+                      <TableHead className="whitespace-normal w-40">Department / Office</TableHead>
+                      <TableHead className="whitespace-normal w-32">Supervisor</TableHead>
+                      <TableHead className="whitespace-normal w-16 text-center">Status</TableHead>
+                      <TableHead className="text-right whitespace-normal w-10">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {employees.map((e) => (
+                      <TableRow key={e.id}>
+                        <TableCell className="font-mono text-xs whitespace-normal">{e.staffNumber}</TableCell>
+                        <TableCell className="font-medium whitespace-normal">{e.firstName} {e.lastName}</TableCell>
+                        <TableCell className="whitespace-normal">
+                          <div>{e.role}</div>
+                          {(e.leadershipRoles ?? []).map((r) => (
+                            <Badge key={r} variant="outline" className="mt-1 mr-1 text-[11px] font-normal">
+                              {r}
+                            </Badge>
+                          ))}
+                        </TableCell>
+                        <TableCell>
+                          <div className="whitespace-normal">{e.staffCategory ? CATEGORY_LABEL[e.staffCategory] : '-'}</div>
+                          {e.academicRankLabel && (
+                            <div className="text-xs text-muted-foreground whitespace-normal">{e.academicRankLabel}</div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {placementOf(e) ? (
+                            <>
+                              <div className="whitespace-normal">{placementOf(e)}</div>
+                              {e.departmentId && (
+                                <div className="text-xs text-muted-foreground whitespace-normal">
+                                  {e.schoolName || schoolName(e.schoolId)}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <Badge variant="destructive">Not placed</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {e.supervisorName ? (
+                            <>
+                              <div className="whitespace-normal">{e.supervisorName}</div>
+                              {e.supervisorSource !== 'explicit' && (
+                                <div className="text-xs text-muted-foreground whitespace-normal">
+                                  {e.supervisorSource === 'department' ? 'Head of department' : 'From organisation structure'}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <Badge variant="destructive">Missing</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center w-16"><Badge variant="secondary">{e.status || 'Active'}</Badge></TableCell>
+                        <TableCell className="text-right w-10">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => setViewing(e)}>
+                                <Eye className="mr-2 h-4 w-4" /> View
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openEdit(e)}>
+                                <Pencil className="mr-2 h-4 w-4" /> Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => void printBadge(e.id)}>
+                                <QrCode className="mr-2 h-4 w-4" /> Print attendance badge
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-red-600"
+                                onClick={() => setDeleteTarget(e)}
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                </div>
               {total > pageSize && (
                 <div className="flex items-center justify-between border-t px-4 py-2">
                   <span className="text-sm text-muted-foreground">{total} total</span>
@@ -656,6 +657,7 @@ export default function HrEmployeesPage() {
       </Dialog>
 
       <TemporaryCredentialsDialog credentials={issuedCredentials} onClose={() => setIssuedCredentials([])} />
+      </div>
     </HrPageShell>
   );
 }
