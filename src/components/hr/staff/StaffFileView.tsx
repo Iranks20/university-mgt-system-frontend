@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '@/lib/api';
 import { formatDay } from '@/components/hr/leave/LeaveShared';
 import { hrLeaveService, type LeaveBalanceCard } from '@/services/hr-leave.service';
 import { hrStaffFileService, type StaffContact, type StaffContract, type StaffFile, type StaffQualification } from '@/services/hr-staff-file.service';
+import { hrAppointmentsService } from '@/services/hr-appointments.service';
 import {
   ConfirmDialog,
   ContactDialog,
@@ -74,6 +75,14 @@ export function StaffFileView({ file, onChanged, showLeave, initialTab = 'overvi
       await hrStaffFileService.openContractDocument(id);
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Could not open the contract'));
+    }
+  };
+
+  const openLetter = async (id: string) => {
+    try {
+      await hrAppointmentsService.openLetter(id);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not open the letter'));
     }
   };
 
@@ -143,6 +152,43 @@ export function StaffFileView({ file, onChanged, showLeave, initialTab = 'overvi
               </p>
             )}
           </div>
+          {Boolean(file.appointments?.length) && (
+            <div className="rounded-md border p-3">
+              <p className="mb-2 text-sm font-medium">{self ? 'Your roles' : 'Roles'}</p>
+              <ul className="space-y-1.5 text-sm">
+                {file.appointments!.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      {a.isActing ? 'Acting ' : ''}
+                      {a.title}, {a.unitName}
+                      <span className="block text-xs text-gray-500">
+                        {a.endDate ? `Term ${a.termNumber} ends ${formatDay(a.endDate)}` : 'No end date set'}
+                        {a.appointedBy ? ` · appointed by ${a.appointedBy}` : ''}
+                        {a.allowanceLabel ? ` · ${a.allowanceLabel}` : ''}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      {(a.status === 'EndingSoon' || a.status === 'TermEnded') && (
+                        <Badge variant="secondary" className={a.status === 'TermEnded' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}>
+                          {a.status === 'TermEnded' ? 'Term ended' : `Ends in ${a.daysLeft} days`}
+                        </Badge>
+                      )}
+                      {a.hasLetter && (
+                        <Button variant="link" className="h-auto px-1 py-0 text-xs" onClick={() => void openLetter(a.id)}>
+                          Letter
+                        </Button>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {hr && (
+                <Link to="/hr/organisation?tab=appointments" className="mt-2 inline-block text-xs text-primary underline">
+                  Manage appointments
+                </Link>
+              )}
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Detail label="Category" value={[file.staff.staffCategory, file.staff.academicRank].filter(Boolean).join(' · ')} />
             <Detail label="Department / Office" value={file.staff.placement} />

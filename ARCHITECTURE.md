@@ -134,6 +134,14 @@ src/
 - **Exit** (`ExitDialogs.tsx`, `MyExitSection.tsx`): the impact panel lists classes, lectures after the last day and service bonds, with *Use this date* for the semester end; the resign dialog suggests the semester end to lecturers.
 - Services: `hr-academic.service.ts`, `hr-staff-development.service.ts`.
 
+### Administrative appointments and terms
+- **Organisation Structure** (`HrOrganisationPage.tsx`) has two tabs: *Structure* and *Appointments & terms* (`?tab=appointments`, used by reminder notifications).
+- **Register** (`components/hr/organisation/AppointmentsRegister.tsx`): filters (Needs attention first, then all current, ending soon, term ended, long acting, no end date, past), search, heads only, Excel export, attach or open the appointment letter, and *Term rules* (HR settings).
+- **Dialogs** (`AppointmentTermDialogs.tsx`): *Renew* (next term pre-filled from the day after the current end; asks for a reason past the term limit), *Set term* for rows without an end date, *End* with reason and last day (also used from the chart).
+- **Appointment form** (`OrgAppointmentDialog.tsx`): start date defaults to today and the term end follows it (default term length from the rules); *Appointed by*; allowance and notes under *More options*.
+- **Employee file / My Profile** (`StaffFileView.tsx`): current roles with term end, a badge when ending or ended, and the letter.
+- Service: `hr-appointments.service.ts` (also `termEndFor`, unit-tested in `__tests__/services/hr-appointments-dates.test.ts`).
+
 ### Future Domains (Planned)
 - **Student Management**: Student records, enrollment, attendance
 - **Academic Management**: Courses, classes, timetables

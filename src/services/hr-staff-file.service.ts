@@ -149,6 +149,25 @@ export type StaffFile = {
   research: ResearchProfile;
   /** Study leave, sabbatical and training agreements (empty for supervisors). */
   development: DevelopmentAgreement[];
+  /** Current administrative roles (Head of Department, Dean...). */
+  appointments?: StaffFileAppointment[];
+};
+
+export type StaffFileAppointment = {
+  id: string;
+  title: string;
+  unitName: string;
+  isHead: boolean;
+  isActing: boolean;
+  startDate: string | null;
+  endDate: string | null;
+  termNumber: number;
+  status: 'Planned' | 'Active' | 'EndingSoon' | 'TermEnded' | 'Ended' | 'NoEndDate';
+  statusLabel: string;
+  daysLeft: number | null;
+  appointedBy: string | null;
+  allowanceLabel: string | null;
+  hasLetter: boolean;
 };
 
 /** What HR looks at before renewing a contract. */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import {
   ArrowDown,
@@ -46,6 +46,10 @@ import {
   type StaffPickerOption,
 } from '@/components/hr/organisation/OrgAppointmentDialog';
 import { DepartmentHeadDialog } from '@/components/hr/organisation/DepartmentHeadDialog';
+import { AppointmentsRegister } from '@/components/hr/organisation/AppointmentsRegister';
+import { EndAppointmentDialog, type TermTarget } from '@/components/hr/organisation/AppointmentTermDialogs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { usePermissions } from '@/contexts/AuthContext';
 import {
   organizationService,
   type OrgAcademicDepartment,
@@ -68,6 +72,17 @@ const TYPE_LABEL: Record<OrgUnitNode['unitType'], string> = {
   SchoolGroup: 'Schools',
   School: 'School',
 };
+
+function termFields(values: AppointmentFormValues) {
+  return {
+    startDate: values.startDate || null,
+    endDate: values.endDate || null,
+    appointedBy: values.appointedBy.trim() || null,
+    allowanceLabel: values.allowanceLabel.trim() || null,
+    allowanceAmount: values.allowanceAmount ? Number(values.allowanceAmount) : null,
+    notes: values.notes.trim() || null,
+  };
+}
 
 function headLabel(unit: OrgUnitNode): string | null {
   const head = unit.heads[0];
@@ -122,6 +137,11 @@ function printChart(units: OrgUnitNode[], childrenOf: Map<string | null, OrgUnit
 }
 
 export default function HrOrganisationPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pageTab = searchParams.get('tab') === 'appointments' ? 'appointments' : 'structure';
+  const { can } = usePermissions();
+  const canEditAppointments = can('hr.write');
+  const [ending, setEnding] = useState<TermTarget | null>(null);
   const [tree, setTree] = useState<OrgTree | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -310,7 +330,7 @@ export default function HrOrganisationPage() {
         title: values.title,
         isHead: values.isHead,
         isActing: values.isActing,
-        startDate: values.startDate || null,
+        ...termFields(values),
       });
     } else {
       await organizationService.createAppointment({
@@ -319,22 +339,15 @@ export default function HrOrganisationPage() {
         title: values.title,
         isHead: values.isHead,
         isActing: values.isActing,
-        startDate: values.startDate || null,
+        ...termFields(values),
       });
     }
     toast.success('Appointment saved.');
     await refresh();
   };
 
-  const endAppointment = async (appointment: OrgAppointment) => {
-    try {
-      await organizationService.updateAppointment(appointment.id, { isActive: false });
-      toast.success(`${appointment.staffName}'s appointment ended.`);
-      await refresh();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not end the appointment'));
-    }
-  };
+  const endAppointment = (appointment: OrgAppointment) =>
+    setEnding({ id: appointment.id, staffName: appointment.staffName, title: appointment.title, unitName: selected?.name, startDate: appointment.startDate, endDate: appointment.endDate });
 
   const saveDepartmentHead = async (headStaffId: string | null, isActing: boolean) => {
     if (!hodDepartment) return;
@@ -430,6 +443,15 @@ export default function HrOrganisationPage() {
         </>
       }
     >
+      <Tabs
+        value={pageTab}
+        onValueChange={(v) => setSearchParams(v === 'appointments' ? { tab: 'appointments' } : {}, { replace: true })}
+      >
+        <TabsList>
+          <TabsTrigger value="structure">Structure</TabsTrigger>
+          <TabsTrigger value="appointments">Appointments &amp; terms</TabsTrigger>
+        </TabsList>
+        <TabsContent value="structure" className="space-y-4 pt-2">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="p-4">
@@ -719,6 +741,13 @@ export default function HrOrganisationPage() {
           </Card>
         )}
       </div>
+        </TabsContent>
+        <TabsContent value="appointments" className="pt-2">
+          {pageTab === 'appointments' && <AppointmentsRegister canEdit={canEditAppointments} onChanged={() => void refresh()} />}
+        </TabsContent>
+      </Tabs>
+
+      <EndAppointmentDialog target={ending} onOpenChange={(o) => !o && setEnding(null)} onDone={() => void refresh()} />
 
       <OrgUnitDialog
         open={unitDialog.open}
@@ -791,6 +820,7 @@ function AppointmentList({
             <div className="text-xs text-muted-foreground">
               {a.title} · {a.jobTitle} · {a.staffNumber}
               {a.startDate ? ` · since ${new Date(a.startDate).toLocaleDateString()}` : ''}
+              {a.endDate ? ` · term ends ${new Date(a.endDate).toLocaleDateString()}` : ''}
             </div>
           </div>
           <div className="flex gap-1">
