@@ -1,6 +1,8 @@
 import { PASSWORD_CHANGE_REQUIRED_EVENT } from './auth-events';
+import { API_BASE_URL, getAccessToken, redirectToLogin, refreshAccessToken } from './session';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+/** Endpoints whose 401 is an answer for the form (wrong password), not an expired session. */
+const CREDENTIAL_ENDPOINTS = ['/auth/login', '/auth/change-password', '/auth/refresh'];
 
 interface ApiError {
   message: string;
@@ -15,20 +17,7 @@ class ApiClient {
     this.baseURL = baseURL;
   }
 
-  private getToken(): string | null {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('kcu-token');
-    }
-    return null;
-  }
-
-  private async request<T>(
-    endpoint: string,
-    options: RequestInit = {}
-  ): Promise<T> {
-    const token = this.getToken();
-    const url = `${this.baseURL}${endpoint}`;
-
+  private async send(url: string, options: RequestInit, token: string | null): Promise<Response> {
     const headers: Record<string, string> = {
       ...(options.headers as Record<string, string>),
     };
@@ -42,31 +31,39 @@ class ApiClient {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(url, {
-      ...options,
-      headers,
-    });
+    // credentials: the refresh cookie must reach /auth/* even when the API is on another port in dev.
+    return fetch(url, { ...options, headers, credentials: 'include' });
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const url = `${this.baseURL}${endpoint}`;
+    const isCredentialEndpoint = CREDENTIAL_ENDPOINTS.some((path) => endpoint.startsWith(path));
+
+    const token = isCredentialEndpoint && endpoint.startsWith('/auth/login') ? null : await getAccessToken();
+    let response = await this.send(url, options, token);
+
+    // Expired or revoked access token: get a new one with the refresh cookie and retry once.
+    if (response.status === 401 && !isCredentialEndpoint) {
+      let next: string | null = null;
+      try {
+        next = await refreshAccessToken(token);
+      } catch {
+        // Could not reach the refresh endpoint (offline, server restarting): keep the session.
+        throw new Error('Could not reach the server. Check your connection and try again.');
+      }
+      if (next) {
+        response = await this.send(url, options, next);
+      }
+      if (response.status === 401) {
+        redirectToLogin();
+        throw new Error('Unauthorized');
+      }
+    }
 
     if (!response.ok) {
-      if (response.status === 401) {
-        // For explicit auth endpoints (login, change-password), do NOT force redirect.
-        // Let callers show precise validation messages.
-        const isAuthEndpoint =
-          endpoint.startsWith('/auth/login') ||
-          endpoint.startsWith('/auth/change-password');
-
-        if (!isAuthEndpoint) {
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('kcu-token');
-            localStorage.removeItem('kcu-user');
-            localStorage.removeItem('kcu-authenticated');
-            localStorage.removeItem('kcu-role');
-            window.location.href = '/login';
-          }
-          throw new Error('Unauthorized');
-        }
-      }
-
       const errorData: ApiError = await response.json().catch(() => ({
         message: response.statusText,
       }));

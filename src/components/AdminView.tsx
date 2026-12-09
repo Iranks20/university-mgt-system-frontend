@@ -55,6 +55,7 @@ import {
   type LecturerOption,
 } from '@/lib/class-admin-utils';
 import { getApiErrorMessage } from '@/lib/api';
+import { authFetch } from '@/lib/session';
 import { computeNcheCourseHours } from '@/lib/nche-course-hours';
 import { PASSWORD_POLICY_SUMMARY, passwordPolicyProblem } from '@/lib/password-policy';
 import { TemporaryCredentialsDialog, type TemporaryCredential } from '@/components/TemporaryCredentialsDialog';
@@ -7896,7 +7897,6 @@ function TimetablesTab({ onScheduleClass }: { onScheduleClass?: () => void }) {
       return;
     }
     try {
-      const token = localStorage.getItem('kcu-token');
       const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
       const params = new URLSearchParams();
       params.set('programId', programId);
@@ -7905,9 +7905,7 @@ function TimetablesTab({ onScheduleClass }: { onScheduleClass?: () => void }) {
       params.set('intakeType', filters.intakeType || 'Day');
       params.set('format', 'excel');
       const url = `${base}/timetable/export?${params.toString()}`;
-      const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await authFetch(url);
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
         throw new Error(err?.message || 'Export failed');

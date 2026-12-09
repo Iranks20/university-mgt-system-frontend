@@ -81,6 +81,59 @@ src/
 - **Paging**: every table on `/hr/attendance` is paged by the server.
 - **Service**: `src/services/staff-attendance.service.ts` (API `/staff-attendance/*`).
 
+### Leave
+- **My Leave** (`/my-leave`, `src/screens/leave/MyLeavePage.tsx`): balance cards and the staff member's requests. *Apply for leave* opens one short form (type, dates, optional half day and note; the person covering and an extra document sit under *More options*). While the dates are chosen the form shows the days used, the balance left after, the approval route, blocking problems and warnings (colleagues away, classes to cover), so mistakes are caught before sending. A rejected request can be changed and sent again from its detail panel. A banner links to approvals when requests are waiting for the person.
+- **Leave Approvals** (`/leave-approvals`, `src/screens/leave/LeaveApprovalsPage.tsx`): one card per waiting request with the balance before and after, who else is away and classes affected; Approve in one click, Reject with a reason. Also where a supervisor names someone to approve while they are away. In the sidebar only for `hr.leave_approve`; supervisors reach it from My Leave and their notifications.
+- **HR › Leave** (`/hr/leave`, `src/screens/hr/pages/HrLeavePage.tsx`): who is away today, all requests (status filter, search, dates, paged), CSV export, *Record leave* for someone, and *Came back early*.
+- **HR › Leave settings** (`/hr/leave-settings`, `src/screens/hr/pages/HrLeaveSettingsPage.tsx`, `hr.leave_manage`): leave year and working days, leave types and their rules, public holidays, and balance adjustments.
+- Shared pieces (apply form, request detail with history, staff picker): `src/components/hr/leave/LeaveShared.tsx`. Service: `src/services/hr-leave.service.ts` (API `/hr/leave/*`).
+
+### Employee file and contracts
+- **Employee file** (`src/components/hr/staff/StaffProfileSheet.tsx`): a side panel opened from a name on HR › Employees or HR › Contracts (`?staff=<id>` in the URL).
+  - Tabs: Overview (missing items, current contract, job details), Personal, Contacts, Qualifications, Contracts and Leave balances.
+  - HR edits each part in place; supervisors see only the work tabs.
+  - The tab content is `StaffFileView.tsx`, shared with My Profile. The dialogs (personal details, contact, qualification, add / edit / renew / end contract, correction request, decline) are in `StaffFileDialogs.tsx`.
+- **HR › Employees** (`src/screens/hr/pages/HrEmployeesPage.tsx`):
+  - The "Needs attention" filter has a *Missing file details or contract* option.
+  - A card at the top lists profile corrections waiting for HR, with Approve and Decline.
+  - Phones get a stacked list instead of the table.
+- **HR › Contracts** (`/hr/contracts`, `src/screens/hr/pages/HrContractsPage.tsx`):
+  - Three summary cards (ending in 90 days and how many are not renewed, current, staff without a contract) that also act as filters.
+  - A list with search, status and type filters, Renew and End early, and a CSV export.
+  - The contract end reminder days.
+  - Notifications link here with `?status=EndingSoon&staff=<id>`.
+- **My Profile** (`/my-profile`, `src/screens/profile/MyProfilePage.tsx`, every staff account): the person's own file. They update their contact details and emergency contacts, and use *Ask HR to correct* for the rest. Contracts are read-only, with the signed copy.
+- **HR Dashboard**: the "On Leave Today" card now comes from approved leave (`/hr/leave/away-today`). A new card shows contracts ending soon. Each card links to its page.
+- Service: `src/services/hr-staff-file.service.ts` (API `/hr/staff-file/*`).
+
+### Staff exit (offboarding)
+- **HR › Exits** (`/hr/exits`, `src/screens/hr/pages/HrExitsPage.tsx`):
+  - Three summary cards that also act as filters: resignations waiting for HR, leaving in the next 30 days (with how many still have clearance open), and left this year.
+  - A list with search, status and reason filters, and *Record leaving*, which picks a person and then opens the form.
+  - A CSV export, and the clearance list editor with the notice periods.
+  - Notifications link here with `?exit=<id>`.
+- **Exit panel** (`src/components/hr/exit/ExitDetail.tsx`, `ExitSheet`): status and next step, dates, the clearance checklist (tick or mark *not needed*), exit interview answers (HR only), documents, history, and the certificate of service (print).
+  - Actions depend on who is looking. HR can accept, change, cancel and reinstate. The staff member can withdraw and take the interview. The supervisor ticks their own items.
+  - The same component is used on the Exits page, in My Profile and on the supervisor page.
+- **Dialogs** (`src/components/hr/exit/ExitDialogs.tsx`):
+  - Record leaving shows what leaving affects (notice, unused leave, people supervised, posts) as the dates change.
+  - Also: accept resignation, change details, reason prompt, resign, exit interview.
+  - They reuse `FormDialog` and `Field` from `StaffFileDialogs.tsx`.
+- **Employee file**: for HR, the overview shows the exit in progress or the date the person left, with a link, or a quiet *Record leaving* button (`StaffExitBanner.tsx`). Status `Terminated` is shown as "Left KCU" here and on HR › Employees, which also has a *Left KCU* status filter.
+- **My Profile**: while someone is leaving, a "Leaving KCU" card sits above their file (`MyExitSection.tsx`). Otherwise a small *Resign from KCU* link sits below it.
+- **Handover for people leaving** (`/exit-tasks`, `src/screens/hr/pages/ExitTasksPage.tsx`): supervisors open it from the notification. It is not in the menu.
+- **HR Dashboard**: a "Leaving (30 days)" card, which links to waiting resignations when there are any.
+- Service: `src/services/hr-staff-exit.service.ts` (API `/hr/exits/*`).
+
+
+### University fit (academic calendar, research, study leave)
+- **Leave settings** (`HrLeaveSettingsPage.tsx`): leave types have a *Staff categories* choice; an *Academic calendar* card sets the exam/teaching-week rules, which staff and leave types they cover, the resignation suggestion, and the exam weeks of each current or upcoming semester.
+- **Leave request panel** (`LeaveShared.tsx`): for lecturers, "Classes during this leave" shows sessions and how many timetabled lectures have cover, with a link to Cancellations & Substitutions.
+- **Employee file** (`StaffFileView.tsx`, `StaffDevelopmentSections.tsx`): highest qualification and research counts on the overview; a *Research* tab (staff add, HR verifies) and a *Study & training* tab (HR records agreements, returns and bonds; hidden from supervisors). `?tab=research|development` opens a tab from notifications on HR › Employees and My Profile.
+- **Contracts** (`StaffFileDialogs.tsx`, `HrContractsPage.tsx`): part-time and visiting contracts can pick a semester (fills the dates); grade is a picklist once HR fills *Salary scales* on the Contracts page; *Renew* shows the appraisal, teaching, research and bond facts first.
+- **Exit** (`ExitDialogs.tsx`, `MyExitSection.tsx`): the impact panel lists classes, lectures after the last day and service bonds, with *Use this date* for the semester end; the resign dialog suggests the semester end to lecturers.
+- Services: `hr-academic.service.ts`, `hr-staff-development.service.ts`.
+
 ### Future Domains (Planned)
 - **Student Management**: Student records, enrollment, attendance
 - **Academic Management**: Courses, classes, timetables
@@ -154,7 +207,14 @@ The account type (`User.role`) is only a base label. What someone can open comes
 - When the API answers `403 PASSWORD_CHANGE_REQUIRED`, `src/lib/api.ts` fires `PASSWORD_CHANGE_REQUIRED_EVENT` (`src/lib/auth-events.ts`) and `ProtectedRoute` shows `ForcedPasswordChange` until a new password is set. `applySession` stores the fresh token returned by `/auth/change-password`.
 - Password rules for forms come from `src/lib/password-policy.ts`, matching the API.
 - Generated temporary passwords (new users, resets, student import, HR new employee) are shown once in `TemporaryCredentialsDialog`, with copy or CSV download.
-- Login explains lockout (`ACCOUNT_LOCKED`) and deactivated accounts. "Forgot password?" tells the user to contact HR or ICT until email reset exists.
+- Login shows the server's single `INVALID_CREDENTIALS` message for an unknown account, a wrong password and a locked account (it mentions the lockout), so the form cannot reveal who has an account. Deactivated accounts still get their own message, since that needs the right password. "Forgot password?" tells the user to contact HR or ICT until email reset exists.
+
+### Sessions
+- `src/lib/session.ts` owns tokens. The access token (15 minutes) is in `localStorage` (`kcu-token`); the refresh token is an httpOnly cookie that scripts cannot read.
+- `api.ts` refreshes a token that expires within 30 seconds before sending, and on a `401` calls `POST /auth/refresh` once and retries. If the refresh is refused the session is cleared and the browser goes to `/login`; if the server cannot be reached the session is kept.
+- Concurrent refreshes share one request, and a tab that finds a newer token from another tab uses it. After a refresh, `SESSION_REFRESHED_EVENT` updates the user in `AuthContext`.
+- Downloads, uploads and blobs that cannot use the JSON client call `authFetch(url, init)` (same refresh and retry). Do not read `kcu-token` directly.
+- A sign-in lasts up to 30 days if used at least weekly; after 7 idle days, or 30 days in total, the user signs in again.
 
 ### Access administration
 - People are created in **HR › Employees** and placed on **Organisation Structure**. Account type is Staff, Lecturer or Timekeeper only; QA and office menus come from the post (for example Quality Assurance). Full flow and first-time HR setup: `docs/user-management-flow.md`.

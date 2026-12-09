@@ -54,6 +54,11 @@ import { getApiErrorMessage } from '@/lib/api';
 import { useDebounced } from '@/hooks/useDebounced';
 import { useSearchParams } from 'react-router';
 import { TemporaryCredentialsDialog, type TemporaryCredential } from '@/components/TemporaryCredentialsDialog';
+import { StaffProfileSheet } from '@/components/hr/staff/StaffProfileSheet';
+import { DeclineCorrectionDialog } from '@/components/hr/staff/StaffFileDialogs';
+import { hrStaffFileService, type CorrectionRequest } from '@/services/hr-staff-file.service';
+import { usePermissions } from '@/contexts/AuthContext';
+import { formatDay } from '@/components/hr/leave/LeaveShared';
 
 const STATUS_FILTER_TO_API: Record<string, string> = {
   active: 'Active',
@@ -61,6 +66,7 @@ const STATUS_FILTER_TO_API: Record<string, string> = {
   probation: 'Probation',
   suspended: 'Suspended',
   inactive: 'Inactive',
+  left: 'Terminated',
 };
 
 const HR_ASSIGNABLE_ACCOUNT_ROLES = new Set(['Staff', 'Lecturer', 'Timekeeper']);
@@ -92,15 +98,23 @@ export default function HrEmployeesPage() {
   const [officeFilter, setOfficeFilter] = useState(searchParams.get('unit') ?? 'all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  // "Needs attention" filter: supervisor, placement or missing file details.
   const [supervisionFilter, setSupervisionFilter] = useState(
     searchParams.get('supervision') === 'missing'
       ? 'missing'
       : searchParams.get('placement') === 'unplaced'
         ? 'unplaced'
-        : 'all'
+        : searchParams.get('details') === 'missing'
+          ? 'details'
+          : 'all'
   );
 
-  const [viewing, setViewing] = useState<StaffRecord | null>(null);
+  const { can } = usePermissions();
+  const canEditFiles = can('staff.write', 'hr.write');
+  const [viewingId, setViewingId] = useState<string | null>(searchParams.get('staff'));
+  const [corrections, setCorrections] = useState<CorrectionRequest[]>([]);
+  const [declining, setDeclining] = useState<CorrectionRequest | null>(null);
+  const [deciding, setDeciding] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [editTarget, setEditTarget] = useState<StaffRecord | null>(null);
@@ -126,6 +140,7 @@ export default function HrEmployeesPage() {
           ...(statusApi ? { status: statusApi } : {}),
           ...(supervisionFilter === 'missing' ? { missingSupervisor: true } : {}),
           ...(supervisionFilter === 'unplaced' ? { unplaced: true } : {}),
+          ...(supervisionFilter === 'details' ? { missingDetails: true } : {}),
           ...(categoryFilter !== 'all' ? { category: categoryFilter } : {}),
           ...(officeFilter !== 'all' ? { orgUnitId: officeFilter } : {}),
           ...(schoolFilter !== 'all' ? { schoolId: schoolFilter } : {}),
@@ -183,12 +198,49 @@ export default function HrEmployeesPage() {
       else next.delete('supervision');
       if (supervisionFilter === 'unplaced') next.set('placement', 'unplaced');
       else next.delete('placement');
+      if (supervisionFilter === 'details') next.set('details', 'missing');
+      else next.delete('details');
       if (officeFilter !== 'all') next.set('unit', officeFilter);
       else next.delete('unit');
       return next;
     });
     loadData(1);
   }, [loadData, setSearchParams, supervisionFilter, officeFilter]);
+
+  const loadCorrections = useCallback(async () => {
+    try {
+      setCorrections(await hrStaffFileService.pendingCorrections());
+    } catch {
+      setCorrections([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCorrections();
+  }, [loadCorrections]);
+
+  const openFile = (staffId: string | null) => {
+    setViewingId(staffId);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (staffId) next.set('staff', staffId);
+      else next.delete('staff');
+      return next;
+    });
+  };
+
+  const approveCorrection = async (request: CorrectionRequest) => {
+    setDeciding(request.id);
+    try {
+      await hrStaffFileService.approveCorrection(request.id);
+      toast.success(`${request.staffName}'s ${request.fieldLabel.toLowerCase()} was updated`);
+      await Promise.all([loadCorrections(), loadData(page)]);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not approve the correction'));
+    } finally {
+      setDeciding(null);
+    }
+  };
 
   const visibleDepts = useMemo(() => {
     if (schoolFilter === 'all') return departments;
@@ -309,6 +361,30 @@ export default function HrEmployeesPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  const rowActions = (e: StaffRecord) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={`Actions for ${e.firstName} ${e.lastName}`}>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => openFile(e.id)}>
+          <Eye className="mr-2 h-4 w-4" /> Open file
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => openEdit(e)}>
+          <Pencil className="mr-2 h-4 w-4" /> Edit job details
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void printBadge(e.id)}>
+          <QrCode className="mr-2 h-4 w-4" /> Print attendance badge
+        </DropdownMenuItem>
+        <DropdownMenuItem className="text-red-600" onClick={() => setDeleteTarget(e)}>
+          <Trash2 className="mr-2 h-4 w-4" /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   const formInitial = useMemo<Partial<StaffFormValues> | undefined>(() => {
     if (!editTarget) return undefined;
     const category = editTarget.staffCategory || 'Administrative';
@@ -344,7 +420,7 @@ export default function HrEmployeesPage() {
   return (
     <HrPageShell
       title="Employee Directory"
-      description="Employee master"
+      description="Everyone employed at KCU. Open a name to see their file, contacts, qualifications and contracts."
       actions={
         <>
           <Button variant="outline" onClick={handleExport} disabled={exporting}>
@@ -356,6 +432,44 @@ export default function HrEmployeesPage() {
         </>
       }
     >
+      {corrections.length > 0 && (
+        <Card id="corrections" className="border-amber-200">
+          <CardHeader>
+            <CardTitle className="text-base">
+              {corrections.length} profile correction{corrections.length === 1 ? '' : 's'} waiting for you
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {corrections.map((r) => (
+              <div key={r.id} className="flex flex-col gap-2 rounded-md border p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <button type="button" className="font-medium hover:underline" onClick={() => openFile(r.staffId)}>
+                    {r.staffName}
+                  </button>
+                  <span className="text-gray-500"> · {r.staffNumber} · asked {formatDay(r.createdAt.slice(0, 10))}</span>
+                  <p>
+                    {r.fieldLabel}: <span className="text-gray-500 line-through">{r.currentValue || 'blank'}</span> →{' '}
+                    <span className="font-medium">{r.requestedValue}</span>
+                  </p>
+                  {r.note && <p className="text-gray-500">“{r.note}”</p>}
+                </div>
+                {canEditFiles && (
+                  <div className="flex shrink-0 gap-2">
+                    <Button size="sm" variant="outline" disabled={deciding === r.id} onClick={() => setDeclining(r)}>
+                      Decline
+                    </Button>
+                    <Button size="sm" disabled={deciding === r.id} onClick={() => void approveCorrection(r)}>
+                      Approve
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+            <p className="text-xs text-gray-500">Check the change against the staff member's documents before approving.</p>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Search & filter</CardTitle>
@@ -435,16 +549,18 @@ export default function HrEmployeesPage() {
                 <SelectItem value="probation">Probation</SelectItem>
                 <SelectItem value="suspended">Suspended</SelectItem>
                 <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectItem value="left">Left KCU</SelectItem>
               </SelectContent>
             </Select>
             <Select value={supervisionFilter} onValueChange={setSupervisionFilter}>
-              <SelectTrigger className="w-full sm:w-52">
-                <SelectValue placeholder="Supervisor" />
+              <SelectTrigger className="w-full sm:w-56">
+                <SelectValue placeholder="Needs attention" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All reporting lines</SelectItem>
+                <SelectItem value="all">Everyone</SelectItem>
                 <SelectItem value="missing">Needs supervisor</SelectItem>
                 <SelectItem value="unplaced">Not placed in a department or office</SelectItem>
+                <SelectItem value="details">Missing file details or contract</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -459,6 +575,26 @@ export default function HrEmployeesPage() {
             <div className="p-6 text-sm text-gray-500">No employees found for the selected filters.</div>
           ) : (
             <>
+              {/* Phones: a stacked list; open a name for the full file. */}
+              <ul className="divide-y sm:hidden">
+                {employees.map((e) => (
+                  <li key={e.id} className="flex items-start justify-between gap-2 p-4">
+                    <button type="button" className="min-w-0 text-left" onClick={() => openFile(e.id)}>
+                      <p className="font-medium text-[#015F2B]">{e.firstName} {e.lastName}</p>
+                      <p className="text-sm text-gray-600">{e.role}</p>
+                      <p className="text-xs text-gray-500">
+                        {e.staffNumber} · {placementOf(e) || 'Not placed'}
+                      </p>
+                      {!e.supervisorName && <Badge variant="destructive" className="mt-1">Needs supervisor</Badge>}
+                    </button>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <Badge variant="secondary">{e.status === 'Terminated' ? 'Left KCU' : e.status || 'Active'}</Badge>
+                      {rowActions(e)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden sm:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -476,7 +612,11 @@ export default function HrEmployeesPage() {
                   {employees.map((e) => (
                     <TableRow key={e.id}>
                       <TableCell className="font-mono text-xs">{e.staffNumber}</TableCell>
-                      <TableCell className="font-medium">{e.firstName} {e.lastName}</TableCell>
+                      <TableCell className="font-medium">
+                        <button type="button" className="text-left hover:text-[#015F2B] hover:underline" onClick={() => openFile(e.id)}>
+                          {e.firstName} {e.lastName}
+                        </button>
+                      </TableCell>
                       <TableCell>
                         <div>{e.role}</div>
                         {(e.leadershipRoles ?? []).map((r) => (
@@ -520,38 +660,14 @@ export default function HrEmployeesPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary">{e.status || 'Active'}</Badge>
+                        <Badge variant="secondary">{e.status === 'Terminated' ? 'Left KCU' : e.status || 'Active'}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setViewing(e)}>
-                              <Eye className="mr-2 h-4 w-4" /> View
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openEdit(e)}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => void printBadge(e.id)}>
-                              <QrCode className="mr-2 h-4 w-4" /> Print attendance badge
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-red-600"
-                              onClick={() => setDeleteTarget(e)}
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" /> Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
+                      <TableCell className="text-right">{rowActions(e)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+              </div>
               {total > pageSize && (
                 <div className="flex items-center justify-between border-t px-4 py-2">
                   <span className="text-sm text-muted-foreground">{total} total</span>
@@ -571,53 +687,27 @@ export default function HrEmployeesPage() {
         </CardContent>
       </Card>
 
-      {/* View detail dialog */}
-      <Dialog open={!!viewing} onOpenChange={() => setViewing(null)}>
-        <DialogContent className="max-w-lg">
-          {viewing && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{viewing.firstName} {viewing.lastName}</DialogTitle>
-                <DialogDescription>{viewing.staffNumber} · {viewing.role}</DialogDescription>
-              </DialogHeader>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="text-gray-500">Email</dt><dd>{viewing.email}</dd></div>
-                <div><dt className="text-gray-500">Phone</dt><dd>{viewing.phone || '-'}</dd></div>
-                <div>
-                  <dt className="text-gray-500">Category</dt>
-                  <dd>
-                    {viewing.staffCategory ? CATEGORY_LABEL[viewing.staffCategory] : '-'}
-                    {viewing.academicRankLabel ? ` · ${viewing.academicRankLabel}` : ''}
-                  </dd>
-                </div>
-                <div><dt className="text-gray-500">Gender</dt><dd>{viewing.gender || '-'}</dd></div>
-                <div><dt className="text-gray-500">Department / Office</dt><dd>{placementOf(viewing) || 'Not placed'}</dd></div>
-                <div>
-                  <dt className="text-gray-500">School</dt>
-                  <dd>{viewing.departmentId ? viewing.schoolName || schoolName(viewing.schoolId) : '-'}</dd>
-                </div>
-                <div className="col-span-2">
-                  <dt className="text-gray-500">Leadership roles</dt>
-                  <dd>{viewing.leadershipRoles?.length ? viewing.leadershipRoles.join('; ') : 'None'}</dd>
-                </div>
-                <div><dt className="text-gray-500">PhD holder</dt><dd>{viewing.hasPhd ? 'Yes' : 'No'}</dd></div>
-                <div><dt className="text-gray-500">Employment</dt><dd>{viewing.employmentType || '-'}</dd></div>
-                <div><dt className="text-gray-500">Hire date</dt><dd>{new Date(viewing.hireDate).toLocaleDateString()}</dd></div>
-                <div>
-                  <dt className="text-gray-500">Supervisor</dt>
-                  <dd>
-                    {viewing.supervisorName
-                      ? `${viewing.supervisorName}${viewing.supervisorSource === 'explicit' ? '' : ' (automatic)'}`
-                      : 'Missing'}
-                  </dd>
-                </div>
-                <div><dt className="text-gray-500">System account</dt><dd>{viewing.userId ? 'Linked' : 'None'}</dd></div>
-                <div><dt className="text-gray-500">Status</dt><dd><Badge variant="secondary">{viewing.status || 'Active'}</Badge></dd></div>
-              </dl>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Employee file */}
+      <StaffProfileSheet
+        staffId={viewingId}
+        initialTab={searchParams.get('tab') ?? undefined}
+        onOpenChange={(open) => !open && openFile(null)}
+        onChanged={() => {
+          void loadData(page);
+          void loadCorrections();
+        }}
+      />
+
+      <DeclineCorrectionDialog
+        open={declining !== null}
+        onOpenChange={(open) => !open && setDeclining(null)}
+        onDecline={async (reason) => {
+          if (!declining) return;
+          await hrStaffFileService.declineCorrection(declining.id, reason);
+          toast.success('Correction declined. The staff member has been told why.');
+          await loadCorrections();
+        }}
+      />
 
       {/* Create / Edit form dialog */}
       <StaffFormDialog

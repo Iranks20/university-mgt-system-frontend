@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { FileText, Download, Users, ClipboardCheck, UserPlus } from 'lucide-react';
+import { FileText, Download, Users, ClipboardCheck, UserPlus, CalendarDays, FileSignature } from 'lucide-react';
 import { toast } from 'sonner';
 import { HrPageShell } from '@/components/hr/HrPageShell';
 import { getApiErrorMessage } from '@/lib/api';
@@ -52,6 +52,18 @@ const REPORTS: ReportCard[] = [
     title: 'Onboarding Status Report',
     description: 'Probation and recent hires (≤90 days)',
     icon: UserPlus,
+  },
+  {
+    id: 'leave',
+    title: 'Leave Report',
+    description: 'Every leave request in the current leave year: who, type, dates, days and status',
+    icon: CalendarDays,
+  },
+  {
+    id: 'contracts',
+    title: 'Contracts Report',
+    description: 'Every contract on file: type, dates, status, days left, renewals and early endings',
+    icon: FileSignature,
   },
 ];
 

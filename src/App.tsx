@@ -51,6 +51,10 @@ import ClinicalReportsPage from './screens/clinical/pages/ClinicalReportsPage'
 import ClinicalProgramPoliciesPage from './screens/clinical/pages/ClinicalProgramPoliciesPage'
 import HrDashboardPage from './screens/hr/pages/HrDashboardPage'
 import HrEmployeesPage from './screens/hr/pages/HrEmployeesPage'
+import HrContractsPage from './screens/hr/pages/HrContractsPage'
+import MyProfilePage from './screens/profile/MyProfilePage'
+import HrExitsPage from './screens/hr/pages/HrExitsPage'
+import ExitTasksPage from './screens/hr/pages/ExitTasksPage'
 import HrOrganisationPage from './screens/hr/pages/HrOrganisationPage'
 import HrAttendancePage from './screens/hr/pages/HrAttendancePage'
 import AttendanceDeskPage from './screens/attendance-desk/AttendanceDeskPage'
@@ -59,6 +63,10 @@ import HrOnboardingPage from './screens/hr/pages/HrOnboardingPage'
 import HrDocumentsPage from './screens/hr/pages/HrDocumentsPage'
 import HrAppraisalsPage from './screens/hr/pages/HrAppraisalsPage'
 import HrReportsPage from './screens/hr/pages/HrReportsPage'
+import HrLeavePage from './screens/hr/pages/HrLeavePage'
+import HrLeaveSettingsPage from './screens/hr/pages/HrLeaveSettingsPage'
+import MyLeavePage from './screens/leave/MyLeavePage'
+import LeaveApprovalsPage from './screens/leave/LeaveApprovalsPage'
 import StaffAppraisal from './screens/StaffAppraisal'
 import VcAppraisalsPage from './screens/VcAppraisalsPage'
 import GraduationRegistration from './screens/GraduationRegistration'
@@ -295,6 +303,10 @@ function AppRoutes() {
 
 			<Route path="/hr/dashboard" element={<ProtectedRoute {...routeGuardProps('/hr/dashboard')}><HrDashboardPage /></ProtectedRoute>} />
 			<Route path="/hr/employees" element={<ProtectedRoute {...routeGuardProps('/hr/employees')}><HrEmployeesPage /></ProtectedRoute>} />
+			<Route path="/hr/contracts" element={<ProtectedRoute {...routeGuardProps('/hr/contracts')}><HrContractsPage /></ProtectedRoute>} />
+			<Route path="/my-profile" element={<ProtectedRoute {...routeGuardProps('/my-profile')}><MyProfilePage /></ProtectedRoute>} />
+			<Route path="/hr/exits" element={<ProtectedRoute {...routeGuardProps('/hr/exits')}><HrExitsPage /></ProtectedRoute>} />
+			<Route path="/exit-tasks" element={<ProtectedRoute {...routeGuardProps('/exit-tasks')}><ExitTasksPage /></ProtectedRoute>} />
 			<Route path="/hr/organisation" element={<ProtectedRoute {...routeGuardProps('/hr/organisation')}><HrOrganisationPage /></ProtectedRoute>} />
 			<Route path="/hr/attendance" element={<ProtectedRoute {...routeGuardProps('/hr/attendance')}><HrAttendancePage /></ProtectedRoute>} />
 			<Route path="/attendance-desk" element={<ProtectedRoute {...routeGuardProps('/attendance-desk')}><AttendanceDeskPage /></ProtectedRoute>} />
@@ -303,6 +315,10 @@ function AppRoutes() {
 			<Route path="/hr/documents" element={<ProtectedRoute {...routeGuardProps('/hr/documents')}><HrDocumentsPage /></ProtectedRoute>} />
 			<Route path="/hr/appraisals" element={<ProtectedRoute {...routeGuardProps('/hr/appraisals')}><HrAppraisalsPage /></ProtectedRoute>} />
 			<Route path="/hr/reports" element={<ProtectedRoute {...routeGuardProps('/hr/reports')}><HrReportsPage /></ProtectedRoute>} />
+			<Route path="/hr/leave" element={<ProtectedRoute {...routeGuardProps('/hr/leave')}><HrLeavePage /></ProtectedRoute>} />
+			<Route path="/hr/leave-settings" element={<ProtectedRoute {...routeGuardProps('/hr/leave-settings')}><HrLeaveSettingsPage /></ProtectedRoute>} />
+			<Route path="/my-leave" element={<ProtectedRoute {...routeGuardProps('/my-leave')}><MyLeavePage /></ProtectedRoute>} />
+			<Route path="/leave-approvals" element={<ProtectedRoute {...routeGuardProps('/leave-approvals')}><LeaveApprovalsPage /></ProtectedRoute>} />
 			<Route path="/staff-appraisal" element={<ProtectedRoute {...routeGuardProps('/staff-appraisal')}><StaffAppraisal /></ProtectedRoute>} />
 			<Route path="/appraisals/vc" element={<ProtectedRoute {...routeGuardProps('/appraisals/vc')}><VcAppraisalsPage /></ProtectedRoute>} />
 			

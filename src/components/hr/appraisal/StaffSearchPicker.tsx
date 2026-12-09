@@ -9,10 +9,13 @@ export function StaffSearchPicker({
   onPick,
   excludeIds = [],
   placeholder = 'Search staff by name, email or staff number',
+  status = 'Active',
 }: {
   onPick: (staff: Staff) => void;
   excludeIds?: string[];
   placeholder?: string;
+  /** Staff status to search; null searches everyone still at KCU (any status except Terminated). */
+  status?: string | null;
 }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Staff[]>([]);
@@ -31,10 +34,11 @@ export function StaffSearchPicker({
     const words = term.toLowerCase().split(/\s+/).filter(Boolean);
     const timer = setTimeout(() => {
       staffService
-        .getStaff({ search: words[0], status: 'Active', limit: 50, page: 1 })
+        .getStaff({ search: words[0], ...(status ? { status } : {}), limit: 50, page: 1 })
         .then((res) => {
           if (cancelled) return;
           const matches = res.data.filter((s) => {
+            if (!status && s.status === 'Terminated') return false;
             const haystack = `${s.firstName} ${s.lastName} ${s.email} ${s.staffNumber}`.toLowerCase();
             return words.every((w) => haystack.includes(w));
           });
@@ -46,7 +50,7 @@ export function StaffSearchPicker({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, status]);
 
   const visible = results.filter((s) => !excludeIds.includes(s.id));
 

@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 import type { AccessGrant, AccessScope } from '@/contexts/AuthContext';
 
 export interface SystemSettings {
@@ -144,11 +145,6 @@ export type DatabaseBackupRow = {
 
 function getApiBase(): string {
   return (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
-}
-
-function authHeaders(): HeadersInit {
-  const token = localStorage.getItem('kcu-token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 function formatBytes(size: number): string {
@@ -463,9 +459,7 @@ export const adminService = {
   },
 
   downloadDatabaseBackup: async (id: string, filenameHint?: string): Promise<void> => {
-    const response = await fetch(`${getApiBase()}/admin/database-backups/${encodeURIComponent(id)}/download`, {
-      headers: authHeaders(),
-    });
+    const response = await authFetch(`${getApiBase()}/admin/database-backups/${encodeURIComponent(id)}/download`);
     if (!response.ok) {
       let message = 'Failed to download backup';
       try {

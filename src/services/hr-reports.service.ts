@@ -1,19 +1,18 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 
 export type HrReportExportType =
   | 'headcount'
   | 'attendance'
   | 'attendance-monthly'
   | 'appraisal'
-  | 'onboarding';
+  | 'onboarding'
+  | 'leave'
+  | 'contracts'
+  | 'exits';
 
 function getApiBase(): string {
   return (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
-}
-
-function getToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('kcu-token');
 }
 
 function parseFilename(contentDisposition: string | null, fallback: string): string {
@@ -28,17 +27,20 @@ export const hrReportsService = {
     date?: string;
     month?: string;
     cycleId?: string;
+    from?: string;
+    to?: string;
+    /** Contracts export: only contracts ending within this many days. */
+    withinDays?: number;
   }): Promise<{ filename: string }> => {
     const query = new URLSearchParams({ type: params.type });
     if (params.date) query.set('date', params.date);
     if (params.month) query.set('month', params.month);
     if (params.cycleId) query.set('cycleId', params.cycleId);
+    if (params.from) query.set('from', params.from);
+    if (params.to) query.set('to', params.to);
+    if (params.withinDays) query.set('withinDays', String(params.withinDays));
 
-    const token = getToken();
-    const response = await fetch(`${getApiBase()}/hr/reports/export?${query.toString()}`, {
-      method: 'GET',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const response = await authFetch(`${getApiBase()}/hr/reports/export?${query.toString()}`);
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ message: response.statusText }));

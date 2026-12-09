@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 import type { TimetableExpectationFields } from '@/types/qa';
 
 export type TimetableExpectationParams = {
@@ -218,11 +219,8 @@ export const timetableService = {
     formData.append('semester', String(params.semester));
 
     const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
-    const response = await fetch(`${base}/timetable/import`, {
+    const response = await authFetch(`${base}/timetable/import`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('kcu-token')}`,
-      },
       body: formData,
     });
 
@@ -276,14 +274,9 @@ export const timetableService = {
   },
 
   downloadTemplate: async (format: 'csv' | 'excel'): Promise<void> => {
-    const token = localStorage.getItem('kcu-token');
     const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
     const url = `${base}/timetable/template?format=${format}`;
-    const response = await fetch(url, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    });
+    const response = await authFetch(url);
 
     if (!response.ok) {
       throw new Error('Failed to download template');

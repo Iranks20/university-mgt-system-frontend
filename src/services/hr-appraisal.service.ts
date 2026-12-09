@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 import type {
   AppraisalAgreement,
   AppraisalAssignmentRule,
@@ -181,10 +182,7 @@ export const hrAppraisalService = {
 
   /** Signature images are behind auth, so they are fetched as blobs rather than linked directly. */
   fetchSignatureBlob: async (reviewId: string, stage: AppraisalSignoffStage): Promise<Blob | null> => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('kcu-token') : null;
-    const res = await fetch(`${API_BASE}${BASE}/reviews/${reviewId}/signatures/${stage}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const res = await authFetch(`${API_BASE}${BASE}/reviews/${reviewId}/signatures/${stage}`);
     return res.ok ? res.blob() : null;
   },
 

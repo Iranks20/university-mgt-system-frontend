@@ -13,6 +13,8 @@ export const staffService = {
     unplaced?: boolean;
     status?: string;
     missingSupervisor?: boolean;
+    /** Staff whose file lacks a basic item (date of birth, NIN, NSSF, phone, address, contact or contract). */
+    missingDetails?: boolean;
     onboarding?: boolean;
     page?: number;
     limit?: number;

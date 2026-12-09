@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { buildSidebar, folderIdForPath, type SidebarItem } from '@/lib/sidebar-nav';
 import { formatRoleLabel } from '@/lib/role-labels';
+import { NAV_MENU_DOC } from '@/lib/nav-permissions';
 
 function navTarget(path: string): { pathname: string; search: string } {
   const [pathname, query = ''] = path.split('?');
@@ -33,6 +34,11 @@ function navItemMatches(path: string, pathname: string, search: string): boolean
   if (!target.search) return true;
   return search === target.search;
 }
+
+/** Titles for pages opened from a notification and not in any menu. */
+const LINK_ONLY_TITLES: Record<string, string> = {
+  '/exit-tasks': 'Handover for people leaving',
+};
 
 function getHeaderTitle(pathname: string, search: string, items: SidebarItem[]): string {
   for (const item of items) {
@@ -48,7 +54,8 @@ function getHeaderTitle(pathname: string, search: string, items: SidebarItem[]):
       }
     }
   }
-  return 'Dashboard';
+  // Pages reached from links rather than the menu (e.g. Leave Approvals for supervisors).
+  return LINK_ONLY_TITLES[pathname] ?? NAV_MENU_DOC.find((p) => p.path === pathname)?.label ?? 'Dashboard';
 }
 
 function AppShellInner({ children }: { children: React.ReactNode }) {

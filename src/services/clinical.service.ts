@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 
 type Paged<T> = { data: T[]; total: number; page: number; pageSize: number; totalPages?: number };
 
@@ -584,12 +585,9 @@ export const clinicalService = {
 
   exportReport: async (reportType: string, params: Record<string, string | number | undefined>): Promise<void> => {
     const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
-    const token = typeof window !== 'undefined' ? localStorage.getItem('kcu-token') : null;
     const query = new URLSearchParams(params as Record<string, string>).toString();
     const url = `${base}/clinical/reports/${reportType}/export?${query}`;
-    const response = await fetch(url, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const response = await authFetch(url);
     if (!response.ok) {
       const err = await response.json().catch(() => ({ message: response.statusText }));
       throw new Error(err.message || 'Export failed');
