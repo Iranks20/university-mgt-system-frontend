@@ -146,19 +146,17 @@ export default function ClassAttendanceStudentBreakdownDialog({ open, onOpenChan
               ? ` · ${data?.filters.startDate ?? '…'} to ${data?.filters.endDate ?? '…'}`
               : ' · all dates'}
           </DialogDescription>
-          {data && summary ? (
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <Button size="sm" variant="outline" onClick={exportExcel}>
-                <FileSpreadsheet className="mr-2 h-4 w-4" /> Export Excel
-              </Button>
-              <Button size="sm" variant="outline" onClick={exportPdf}>
-                <FileText className="mr-2 h-4 w-4" /> Save as PDF
-              </Button>
-              {statusFilter !== 'all' ? (
-                <span className="text-xs text-muted-foreground">Exports only the {FILTER_LABEL[statusFilter].toLowerCase()} sessions shown below.</span>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <Button size="sm" variant="outline" onClick={exportExcel} disabled={!data || !summary}>
+              <FileSpreadsheet className="mr-2 h-4 w-4" /> Export Excel
+            </Button>
+            <Button size="sm" variant="outline" onClick={exportPdf} disabled={!data || !summary}>
+              <FileText className="mr-2 h-4 w-4" /> Save as PDF
+            </Button>
+            {data && summary && statusFilter !== 'all' ? (
+              <span className="text-xs text-muted-foreground">Exports only the {FILTER_LABEL[statusFilter].toLowerCase()} sessions shown below.</span>
+            ) : null}
+          </div>
         </DialogHeader>
 
         {loading ? (
