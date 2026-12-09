@@ -2758,6 +2758,7 @@ export default function Reports() {
           }}
           row={classAttendDetailRow}
           reportParams={classAttendReportParams}
+          reportTitle={classAttendReport?.title ?? null}
         />
 
         {/* Lecturer Details Dialog */}

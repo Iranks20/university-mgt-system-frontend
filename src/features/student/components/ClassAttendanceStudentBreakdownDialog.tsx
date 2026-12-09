@@ -4,13 +4,15 @@
  * session including the ones the student was not marked for.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { studentService } from '@/services/student.service';
 import { formatWeightedAttendedCount } from '@/lib/attendance-metrics';
+import { exportStudentAttendanceBreakdownExcel, printStudentAttendanceBreakdown } from '@/lib/student-attendance-breakdown-export';
 import type {
   ClassAttendanceSessionStatus,
   ClassAttendanceStudentBreakdown,
@@ -57,9 +59,11 @@ interface Props {
   row: ClassAttendanceSummaryRow | null;
   /** Exactly the query params the report was generated with. */
   reportParams: Record<string, string | number> | null;
+  /** Title of the summary report, printed on the exports. */
+  reportTitle?: string | null;
 }
 
-export default function ClassAttendanceStudentBreakdownDialog({ open, onOpenChange, row, reportParams }: Props) {
+export default function ClassAttendanceStudentBreakdownDialog({ open, onOpenChange, row, reportParams, reportTitle }: Props) {
   const [data, setData] = useState<ClassAttendanceStudentBreakdown | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +107,26 @@ export default function ClassAttendanceStudentBreakdownDialog({ open, onOpenChan
       summary.totalAttendedClasses !== row.totalAttendedClasses ||
       summary.totalMissedClasses !== row.totalMissedClasses);
 
+  const exportOptions = { reportTitle, statusFilter };
+  const exportExcel = () => {
+    if (!data) return;
+    try {
+      exportStudentAttendanceBreakdownExcel(data, exportOptions);
+      toast.success('Excel file downloaded');
+    } catch {
+      toast.error('Export failed. Please try again.');
+    }
+  };
+  const exportPdf = () => {
+    if (!data) return;
+    try {
+      printStudentAttendanceBreakdown(data, exportOptions);
+      toast.success('Print dialog opened — choose Save as PDF to download');
+    } catch {
+      toast.error('Could not open the print dialog. Please try again.');
+    }
+  };
+
   const statusCounts: Record<ClassAttendanceSessionStatus, number> = {
     Present: summary?.presentSessions ?? 0,
     Late: summary?.totalLateClasses ?? 0,
@@ -122,6 +146,19 @@ export default function ClassAttendanceStudentBreakdownDialog({ open, onOpenChan
               ? ` · ${data?.filters.startDate ?? '…'} to ${data?.filters.endDate ?? '…'}`
               : ' · all dates'}
           </DialogDescription>
+          {data && summary ? (
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <Button size="sm" variant="outline" onClick={exportExcel}>
+                <FileSpreadsheet className="mr-2 h-4 w-4" /> Export Excel
+              </Button>
+              <Button size="sm" variant="outline" onClick={exportPdf}>
+                <FileText className="mr-2 h-4 w-4" /> Save as PDF
+              </Button>
+              {statusFilter !== 'all' ? (
+                <span className="text-xs text-muted-foreground">Exports only the {FILTER_LABEL[statusFilter].toLowerCase()} sessions shown below.</span>
+              ) : null}
+            </div>
+          ) : null}
         </DialogHeader>
 
         {loading ? (
