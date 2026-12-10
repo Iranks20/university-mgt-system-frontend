@@ -152,6 +152,16 @@ export type Paged<T> = { data: T[]; total: number; page: number; pageSize: numbe
 
 const BASE = '/hr/leave';
 
+export type OpeningBalanceResult = {
+  leaveTypeId: string;
+  leaveTypeName: string;
+  periodYear: number;
+  dryRun: boolean;
+  ok: number;
+  errors: number;
+  results: Array<{ row: number; staffNumber: string; name: string | null; daysTaken: number; status: 'ok' | 'error'; message: string; availableAfter?: number }>;
+};
+
 function toForm(input: LeaveRequestInput & { staffId?: string }, file?: File | null): FormData | (LeaveRequestInput & { staffId?: string }) {
   if (!file) return input;
   const form = new FormData();
@@ -213,6 +223,9 @@ export const hrLeaveService = {
   previewForStaff: (input: LeaveRequestInput & { staffId: string }) => api.post<LeavePreview>(`${BASE}/staff-preview`, input),
   record: (input: LeaveRequestInput & { staffId: string }, file?: File | null) => api.post<LeaveRequestDetail>(`${BASE}/requests/record`, toForm(input, file)),
   earlyReturn: (id: string, returnDate: string) => api.post<LeaveRequestDetail>(`${BASE}/requests/${id}/early-return`, { returnDate }),
+  openingBalanceTemplate: () => api.get<Array<{ staffNumber: string; name: string; staffCategory: string | null }>>(`${BASE}/balances/opening/template`),
+  importOpeningBalances: (input: { leaveTypeId: string; dryRun: boolean; rows: Array<{ staffNumber: string; daysTaken: number }> }) =>
+    api.post<OpeningBalanceResult>(`${BASE}/balances/opening`, input),
   adjustBalance: (input: { staffId: string; leaveTypeId: string; days: number; reason: string; periodYear?: number }) => api.post(`${BASE}/balances/adjust`, input),
 
   // Settings

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { saveAs } from 'file-saver';
 import { HrPageShell } from '@/components/hr/HrPageShell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getApiErrorMessage } from '@/lib/api';
-import { STAFF_CATEGORIES, hrLeaveService, type LeaveSettings, type LeaveType, type LeaveTypeInput, type PublicHoliday } from '@/services/hr-leave.service';
+import { STAFF_CATEGORIES, hrLeaveService, type OpeningBalanceResult, type LeaveSettings, type LeaveType, type LeaveTypeInput, type PublicHoliday } from '@/services/hr-leave.service';
 import { hrAcademicService, type AcademicHrSettings, type AcademicTermRow } from '@/services/hr-academic.service';
 import { usePermissions } from '@/contexts/AuthContext';
 import { formatDay, StaffPicker } from '@/components/hr/leave/LeaveShared';
@@ -495,6 +497,196 @@ function Holidays() {
 
 // ---------------------------------------------------------------------------------------------
 
+/** Days already taken this leave year, uploaded once when KCU starts using the system. */
+function OpeningBalances() {
+  const [types, setTypes] = useState<LeaveType[]>([]);
+  const [leaveTypeId, setLeaveTypeId] = useState('');
+  const [rows, setRows] = useState<Array<{ staffNumber: string; daysTaken: number }> | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [preview, setPreview] = useState<OpeningBalanceResult | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    hrLeaveService
+      .types()
+      .then((t) => {
+        const limited = t.filter((x) => x.daysPerYear != null);
+        setTypes(limited);
+        setLeaveTypeId(limited.find((x) => x.code === 'ANNUAL')?.id ?? limited[0]?.id ?? '');
+      })
+      .catch(() => setTypes([]));
+  }, []);
+
+  const typeName = types.find((t) => t.id === leaveTypeId)?.name ?? 'Leave';
+
+  async function downloadTemplate() {
+    try {
+      const staff = await hrLeaveService.openingBalanceTemplate();
+      const sheet = XLSX.utils.aoa_to_sheet([
+        ['Staff number', 'Name', 'Category', 'Days already taken'],
+        ...staff.map((s) => [s.staffNumber, s.name, s.staffCategory ?? '', '']),
+      ]);
+      sheet['!cols'] = [{ wch: 16 }, { wch: 30 }, { wch: 16 }, { wch: 20 }];
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, 'Opening balances');
+      const out = XLSX.write(book, { bookType: 'xlsx', type: 'array' });
+      saveAs(new Blob([out], { type: 'application/octet-stream' }), `Opening_balances_${typeName.replace(/\W+/g, '_')}.xlsx`);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, 'Could not build the template'));
+    }
+  }
+
+  async function readFile(file: File | undefined) {
+    setPreview(null);
+    setRows(null);
+    if (!file) return;
+    setFileName(file.name);
+    try {
+      const book = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const data = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[book.SheetNames[0]], { header: 1, blankrows: false });
+      const parsed = data
+        .slice(1)
+        .map((r) => ({ staffNumber: String(r[0] ?? '').trim(), raw: r[3] }))
+        .filter((r) => r.staffNumber && r.raw !== undefined && r.raw !== null && String(r.raw).trim() !== '')
+        .map((r) => {
+          const n = Number(String(r.raw).trim());
+          // Anything that is not a number is sent as -1 so the check reports it.
+          return { staffNumber: r.staffNumber, daysTaken: Number.isFinite(n) ? n : -1 };
+        });
+      if (!parsed.length) {
+        toast.error('No rows with "Days already taken" filled in were found. Use the downloaded list and fill column D.');
+        return;
+      }
+      setRows(parsed);
+      setBusy(true);
+      setPreview(await hrLeaveService.importOpeningBalances({ leaveTypeId, dryRun: true, rows: parsed }));
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, 'Could not read the file'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!rows || !preview) return;
+    const good = new Set(preview.results.filter((r) => r.status === 'ok').map((r) => r.staffNumber.toLowerCase()));
+    const toSave = rows.filter((r) => good.has(r.staffNumber.toLowerCase()));
+    setBusy(true);
+    try {
+      const saved = await hrLeaveService.importOpeningBalances({ leaveTypeId, dryRun: false, rows: toSave });
+      toast.success(`Opening balances saved for ${saved.ok} staff.`);
+      setPreview(saved);
+      setRows(null);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, 'Could not save'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Opening balances</CardTitle>
+        <CardDescription>
+          When KCU starts using the system: download the staff list, fill in the days each person has already taken this leave year, and upload it.
+          You see a check before anything is saved. Uploading a corrected file replaces the earlier figures.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[200px] space-y-1">
+            <Label className="text-sm">Leave type</Label>
+            <Select
+              value={leaveTypeId}
+              onValueChange={(v) => {
+                setLeaveTypeId(v);
+                setPreview(null);
+                setRows(null);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {types.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button variant="outline" onClick={() => void downloadTemplate()}>
+            <Download className="mr-2 h-4 w-4" /> 1. Download staff list
+          </Button>
+          <Button variant="outline" asChild disabled={!leaveTypeId || busy}>
+            <label className="cursor-pointer">
+              <Upload className="mr-2 h-4 w-4" /> 2. Upload filled file
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="hidden"
+                onChange={(e) => {
+                  void readFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </Button>
+          {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        </div>
+        {preview && (
+          <div className="space-y-2">
+            <p className="text-sm">
+              {preview.dryRun ? `Check of ${fileName} for ${preview.leaveTypeName} (${preview.periodYear}): ` : `Saved for ${preview.leaveTypeName} (${preview.periodYear}): `}
+              <span className="font-medium text-green-700">{preview.ok} ready</span>
+              {preview.errors > 0 && <span className="font-medium text-red-700"> · {preview.errors} with problems (not saved)</span>}
+            </p>
+            <div className="max-h-72 overflow-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Row</TableHead>
+                    <TableHead>Staff</TableHead>
+                    <TableHead className="text-right">Days taken</TableHead>
+                    <TableHead className="text-right">Left after</TableHead>
+                    <TableHead>Result</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[...preview.results]
+                    .sort((a, b) => (a.status === b.status ? a.row - b.row : a.status === 'error' ? -1 : 1))
+                    .map((r) => (
+                      <TableRow key={`${r.row}-${r.staffNumber}`}>
+                        <TableCell>{r.row}</TableCell>
+                        <TableCell>
+                          {r.name ?? '—'}
+                          <span className="block text-xs text-muted-foreground">{r.staffNumber}</span>
+                        </TableCell>
+                        <TableCell className="text-right">{r.daysTaken < 0 ? '?' : r.daysTaken}</TableCell>
+                        <TableCell className="text-right">{r.availableAfter ?? '—'}</TableCell>
+                        <TableCell className={r.status === 'error' ? 'text-red-700' : 'text-green-700'}>{r.message}</TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </div>
+            {preview.dryRun && preview.ok > 0 && (
+              <Button onClick={() => void save()} disabled={busy}>
+                {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save {preview.ok} opening balance{preview.ok === 1 ? '' : 's'}
+              </Button>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
 function AdjustBalance() {
   const [staffId, setStaffId] = useState<string | undefined>();
   const [types, setTypes] = useState<LeaveType[]>([]);
@@ -801,6 +993,7 @@ export default function HrLeaveSettingsPage() {
       <LeaveTypes />
       <AcademicCalendar canEdit={canEditCalendar} />
       <Holidays />
+      <OpeningBalances />
       <AdjustBalance />
     </HrPageShell>
   );
