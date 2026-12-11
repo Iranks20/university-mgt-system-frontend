@@ -439,7 +439,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             className={
               location.pathname === '/timetable-builder'
                 ? 'w-full max-w-[1920px] mx-auto'
-                : 'max-w-7xl mx-auto'
+                : 'max-w-[1600px] mx-auto'
             }
           >
             {children}

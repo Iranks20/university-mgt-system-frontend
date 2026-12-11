@@ -432,6 +432,7 @@ export default function HrEmployeesPage() {
         </>
       }
     >
+    <div className="w-full min-w-0 max-w-full space-y-4">
       {corrections.length > 0 && (
         <Card id="corrections" className="border-amber-200">
           <CardHeader>
@@ -567,8 +568,8 @@ export default function HrEmployeesPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="p-0">
+      <Card className="w-full min-w-0 max-w-full">
+        <CardContent className="w-full min-w-0 max-w-full p-0">
           {loading ? (
             <div className="p-6 text-sm text-gray-500">Loading employees…</div>
           ) : employees.length === 0 ? (
@@ -594,30 +595,30 @@ export default function HrEmployeesPage() {
                   </li>
                 ))}
               </ul>
-              <div className="hidden sm:block">
-              <Table>
+              <div className="hidden w-full min-w-0 max-w-full overflow-x-auto sm:block">
+              <Table className="w-full table-fixed">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Staff No.</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Job Title</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Department / Office</TableHead>
-                    <TableHead>Supervisor</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="w-20 whitespace-normal">Staff No.</TableHead>
+                    <TableHead className="w-32 whitespace-normal">Name</TableHead>
+                    <TableHead className="w-64 whitespace-normal">Job Title</TableHead>
+                    <TableHead className="w-24 whitespace-normal">Category</TableHead>
+                    <TableHead className="w-40 whitespace-normal">Department / Office</TableHead>
+                    <TableHead className="w-32 whitespace-normal">Supervisor</TableHead>
+                    <TableHead className="w-24 whitespace-normal">Status</TableHead>
+                    <TableHead className="w-16 whitespace-normal text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {employees.map((e) => (
                     <TableRow key={e.id}>
-                      <TableCell className="font-mono text-xs">{e.staffNumber}</TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="font-mono text-xs whitespace-normal">{e.staffNumber}</TableCell>
+                      <TableCell className="font-medium whitespace-normal">
                         <button type="button" className="text-left hover:text-[#015F2B] hover:underline" onClick={() => openFile(e.id)}>
                           {e.firstName} {e.lastName}
                         </button>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <div>{e.role}</div>
                         {(e.leadershipRoles ?? []).map((r) => (
                           <Badge key={r} variant="outline" className="mt-1 mr-1 text-[11px] font-normal">
@@ -625,13 +626,13 @@ export default function HrEmployeesPage() {
                           </Badge>
                         ))}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <div>{e.staffCategory ? CATEGORY_LABEL[e.staffCategory] : '-'}</div>
                         {e.academicRankLabel && (
                           <div className="text-xs text-muted-foreground">{e.academicRankLabel}</div>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         {placementOf(e) ? (
                           <>
                             <div>{placementOf(e)}</div>
@@ -645,7 +646,7 @@ export default function HrEmployeesPage() {
                           <Badge variant="destructive">Not placed</Badge>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         {e.supervisorName ? (
                           <>
                             <div>{e.supervisorName}</div>
@@ -659,7 +660,7 @@ export default function HrEmployeesPage() {
                           <Badge variant="destructive">Missing</Badge>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <Badge variant="secondary">{e.status === 'Terminated' ? 'Left KCU' : e.status || 'Active'}</Badge>
                       </TableCell>
                       <TableCell className="text-right">{rowActions(e)}</TableCell>
@@ -746,6 +747,7 @@ export default function HrEmployeesPage() {
       </Dialog>
 
       <TemporaryCredentialsDialog credentials={issuedCredentials} onClose={() => setIssuedCredentials([])} />
+      </div>
     </HrPageShell>
   );
 }
