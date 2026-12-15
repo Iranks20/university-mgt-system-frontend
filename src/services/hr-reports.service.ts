@@ -9,7 +9,8 @@ export type HrReportExportType =
   | 'onboarding'
   | 'leave'
   | 'contracts'
-  | 'exits';
+  | 'exits'
+  | 'workload';
 
 function getApiBase(): string {
   return (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');

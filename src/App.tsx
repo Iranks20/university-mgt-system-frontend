@@ -63,6 +63,7 @@ import HrOnboardingPage from './screens/hr/pages/HrOnboardingPage'
 import HrDocumentsPage from './screens/hr/pages/HrDocumentsPage'
 import HrAppraisalsPage from './screens/hr/pages/HrAppraisalsPage'
 import HrReportsPage from './screens/hr/pages/HrReportsPage'
+import TeachingWorkloadPage from './screens/hr/pages/TeachingWorkloadPage'
 import HrLeavePage from './screens/hr/pages/HrLeavePage'
 import HrLeaveSettingsPage from './screens/hr/pages/HrLeaveSettingsPage'
 import MyLeavePage from './screens/leave/MyLeavePage'
@@ -315,6 +316,7 @@ function AppRoutes() {
 			<Route path="/hr/documents" element={<ProtectedRoute {...routeGuardProps('/hr/documents')}><HrDocumentsPage /></ProtectedRoute>} />
 			<Route path="/hr/appraisals" element={<ProtectedRoute {...routeGuardProps('/hr/appraisals')}><HrAppraisalsPage /></ProtectedRoute>} />
 			<Route path="/hr/reports" element={<ProtectedRoute {...routeGuardProps('/hr/reports')}><HrReportsPage /></ProtectedRoute>} />
+			<Route path="/teaching-workload" element={<ProtectedRoute {...routeGuardProps('/teaching-workload')}><TeachingWorkloadPage /></ProtectedRoute>} />
 			<Route path="/hr/leave" element={<ProtectedRoute {...routeGuardProps('/hr/leave')}><HrLeavePage /></ProtectedRoute>} />
 			<Route path="/hr/leave-settings" element={<ProtectedRoute {...routeGuardProps('/hr/leave-settings')}><HrLeaveSettingsPage /></ProtectedRoute>} />
 			<Route path="/my-leave" element={<ProtectedRoute {...routeGuardProps('/my-leave')}><MyLeavePage /></ProtectedRoute>} />

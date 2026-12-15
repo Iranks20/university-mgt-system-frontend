@@ -180,6 +180,7 @@ Columns:
 | Report stubs for leave / contracts | Leave, contracts, payroll, recruitment | Missing |
 | — | Recruitment / ATS | Missing |
 | — | Payroll & statutory deductions | Missing |
+| Teaching workload: hours a week per lecturer from class assignments against the normal load by rank (lower for heads and deans), department/school/university views, warning when assigning classes, My Profile, Excel export at `/teaching-workload` | Same, plus overload approval feeding part-time claims, research/supervision/service hours | Partial |
 
 ---
 

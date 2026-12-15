@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { HrPageShell } from '@/components/hr/HrPageShell';
 import { StaffFileView } from '@/components/hr/staff/StaffFileView';
 import { MyExitSection } from '@/components/hr/exit/MyExitSection';
+import { MyTeachingLoadCard } from '@/components/hr/workload/MyTeachingLoadCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { getApiErrorCode, getApiErrorMessage } from '@/lib/api';
@@ -54,6 +55,7 @@ export default function MyProfilePage() {
         </Card>
       ) : file ? (
         <MyExitSection>
+          <MyTeachingLoadCard />
           <Card>
             <CardContent className="pt-6">
               <StaffFileView file={file} onChanged={() => void load()} initialTab={searchParams.get('tab') ?? undefined} />

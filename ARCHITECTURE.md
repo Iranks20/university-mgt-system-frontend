@@ -142,6 +142,15 @@ src/
 - **Employee file / My Profile** (`StaffFileView.tsx`): current roles with term end, a badge when ending or ended, and the letter.
 - Service: `hr-appointments.service.ts` (also `termEndFor`, unit-tested in `__tests__/services/hr-appointments-dates.test.ts`).
 
+### Teaching workload
+- **Page** `/teaching-workload` (`screens/hr/pages/TeachingWorkloadPage.tsx`, menu *Oversight › Teaching Workload*, permission `academic.workload`). Heads of Department see their department, Deans their school, HR, QA, the Registrar and management the university (scope comes from the API).
+- Opens on *Needs attention* (over load, under load, no classes) with a one-line summary; filters by semester, department and status, and search. Each row shows hours a week against the normal range (`components/hr/workload/WorkloadBar.tsx`); clicking a person opens the classes behind the hours (`WorkloadPersonDialog.tsx`). A *By department* table for Deans and management. Excel export (by person and by department) is built in the browser.
+- HR (`hr.write`) edits the normal load by rank and the reductions for posts in *Workload rules* (`WorkloadRulesDialog.tsx`), checked before saving.
+- **My Profile** shows *Teaching load* for people who teach (`MyTeachingLoadCard.tsx`), with the classes on demand.
+- **Assign courses** (Administration › Lecturers) shows the lecturer's load after the ticked changes before saving (`WorkloadImpactNote.tsx`, `POST /hr/workload/preview`). It warns and never blocks.
+- HR Reports adds *Teaching Workload Report* (CSV).
+- Service: `hr-workload.service.ts`. Tests: `__tests__/services/hr-workload.service.test.ts`, `__tests__/ui/teaching-workload-ui.test.tsx`, nav and sidebar tests.
+
 ### Future Domains (Planned)
 - **Student Management**: Student records, enrollment, attendance
 - **Academic Management**: Courses, classes, timetables

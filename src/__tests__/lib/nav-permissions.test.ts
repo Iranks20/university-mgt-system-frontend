@@ -203,6 +203,13 @@ describe('HR module access', () => {
     expect(hasAnyPermission(['hr.read'], routeGuardProps('/hr/leave').requiredPermissionSets)).toBe(true);
   });
 
+  it('opens Teaching Workload only with the workload permission', () => {
+    expect(navAllowed(['academic.workload'], '/teaching-workload')).toBe(true);
+    expect(navAllowed(lecturerPerms, '/teaching-workload')).toBe(false);
+    expect(navAllowed(staffPerms, '/teaching-workload')).toBe(false);
+    expect(hasAnyPermission(['academic.workload'], routeGuardProps('/teaching-workload').requiredPermissionSets)).toBe(true);
+  });
+
   it('Staff sees My Appraisal and not HR module', () => {
     expect(navAllowed(staffPerms, '/staff-appraisal')).toBe(true);
     expect(navAllowed(staffPerms, '/hr/employees')).toBe(false);

@@ -154,6 +154,8 @@ export const NAV_PERMISSION: Record<string, PermissionRequirement> = {
   '/hr/documents': ['hr.appraisal_manage'],
   '/hr/appraisals': [['hr.read', 'hr.appraisal_manage']],
   '/hr/reports': [['hr.read', 'hr.reports']],
+  // Heads, deans, HR, the Registrar, QA and management: each sees their own area.
+  '/teaching-workload': ['academic.workload'],
   '/staff-appraisal': ['hr.appraisal_submit'],
   '/my-leave': ['hr.leave_request'],
   // Every staff member (the leave-request permission marks a staff account).
@@ -309,6 +311,7 @@ export const NAV_MENU_DOC: NavMenuDocEntry[] = [
   { path: '/hr/documents', label: 'HR Documents', permissions: NAV_PERMISSION['/hr/documents'] },
   { path: '/hr/appraisals', label: 'Performance Appraisal', permissions: NAV_PERMISSION['/hr/appraisals'] },
   { path: '/hr/reports', label: 'HR Reports', permissions: NAV_PERMISSION['/hr/reports'] },
+  { path: '/teaching-workload', label: 'Teaching Workload', permissions: NAV_PERMISSION['/teaching-workload'] },
   { path: '/staff-appraisal', label: 'My Appraisal', permissions: NAV_PERMISSION['/staff-appraisal'] },
   { path: '/my-leave', label: 'My Leave', permissions: NAV_PERMISSION['/my-leave'] },
   { path: '/my-profile', label: 'My Profile', permissions: NAV_PERMISSION['/my-profile'] },

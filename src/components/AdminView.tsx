@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { LabelWithInfo } from '@/components/ui/label-with-info';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { WorkloadImpactNote } from '@/components/hr/workload/WorkloadImpactNote';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -3227,6 +3228,17 @@ function LecturersTab({
               <div className="flex justify-center py-10">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : null}
+            {selectedLecturer && assignClasses.length > 0 ? (
+              <WorkloadImpactNote
+                staffId={selectedLecturer.id}
+                addClassIds={assignClasses
+                  .filter((c) => selectedClassIds.includes(c.id) && !classHasLecturer(c, selectedLecturer.id))
+                  .map((c) => c.id)}
+                removeClassIds={assignClasses
+                  .filter((c) => !selectedClassIds.includes(c.id) && classHasLecturer(c, selectedLecturer.id))
+                  .map((c) => c.id)}
+              />
             ) : null}
           </div>
           <DialogFooter>

@@ -83,6 +83,7 @@ export const SIDEBAR_SECTIONS: Section[] = [
     items: [
       { label: 'Student Performance', path: '/management-student-performance', icon: GraduationCap },
       { label: 'Lecturer Performance', path: '/management-lecturer-performance', icon: UserCheck },
+      { label: 'Teaching Workload', path: '/teaching-workload', icon: Clock },
       { label: 'Staff Performance', path: '/management-staff-performance', icon: Users },
       { label: 'Risk Register', path: '/management-risk', icon: AlertTriangle },
       { label: 'Department Stats', path: '/management-departments', icon: School },
