@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { FileText, Download, Users, ClipboardCheck, UserPlus, CalendarDays, FileSignature } from 'lucide-react';
+import { FileText, Download, Users, ClipboardCheck, UserPlus, CalendarDays, FileSignature, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { HrPageShell } from '@/components/hr/HrPageShell';
 import { getApiErrorMessage } from '@/lib/api';
@@ -64,6 +64,12 @@ const REPORTS: ReportCard[] = [
     title: 'Contracts Report',
     description: 'Every contract on file: type, dates, status, days left, renewals and early endings',
     icon: FileSignature,
+  },
+  {
+    id: 'workload',
+    title: 'Teaching Workload Report',
+    description: 'Hours a week per lecturer this semester against the normal load for their rank, with what has been taught so far',
+    icon: Clock,
   },
 ];
 

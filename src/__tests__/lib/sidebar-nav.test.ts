@@ -34,6 +34,13 @@ const HR_MANAGER = [
 const labels = (perms: string[]) => visibleMenus(perms).map((m) => m.label);
 
 describe('sidebar', () => {
+  it('lists Teaching Workload under Oversight for heads with the workload permission', () => {
+    expect(labels([...HEAD_OF_DEPARTMENT, 'academic.workload'])).toContain('Teaching Workload');
+    expect(labels(HEAD_OF_DEPARTMENT)).not.toContain('Teaching Workload');
+    expect(labels(LECTURER)).not.toContain('Teaching Workload');
+    expect(routeAllowed([...HR_MANAGER, 'academic.workload'], '/teaching-workload')).toBe(true);
+  });
+
   it('gives a lecturer a short flat list with no admin pages', () => {
     const items = buildSidebar(LECTURER);
     expect(items.every((i) => i.type === 'single')).toBe(true);
