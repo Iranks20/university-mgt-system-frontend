@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import api from '@/lib/api';
 import { PASSWORD_CHANGE_REQUIRED_EVENT } from '@/lib/auth-events';
 import { hasAnyPermission } from '@/lib/nav-permissions';
+import { clearStoredSession, SESSION_REFRESHED_EVENT } from '@/lib/session';
 
 export type AccessScope = {
   unrestricted: boolean;
@@ -59,10 +60,7 @@ function persistSession(token: string, user: User, role: string) {
 }
 
 function clearSession() {
-  localStorage.removeItem('kcu-token');
-  localStorage.removeItem('kcu-user');
-  localStorage.removeItem('kcu-role');
-  localStorage.removeItem('kcu-authenticated');
+  clearStoredSession();
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -176,6 +174,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAuthenticated(true);
     setUserRole(session.user.role);
     setUser(session.user);
+  }, []);
+
+  // The API client refreshed the access token (and got the current user with it).
+  useEffect(() => {
+    const onRefreshed = (event: Event) => {
+      const next = (event as CustomEvent<{ user?: User }>).detail?.user;
+      if (!next?.id) return;
+      lastRefreshAtRef.current = Date.now();
+      setIsAuthenticated(true);
+      setUserRole(next.role);
+      setUser(next);
+    };
+    window.addEventListener(SESSION_REFRESHED_EVENT, onRefreshed);
+    return () => window.removeEventListener(SESSION_REFRESHED_EVENT, onRefreshed);
   }, []);
 
   useEffect(() => {

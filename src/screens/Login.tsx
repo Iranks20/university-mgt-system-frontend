@@ -17,33 +17,14 @@ import { homePathForUser } from '@/lib/clinical-access';
 import { getApiErrorCode, getApiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
-function lockedUntilLabel(err: unknown): string | null {
-  const errors = (err as { errors?: Record<string, string[]> } | null)?.errors;
-  const iso = errors?.lockedUntil?.[0];
-  if (!iso) return null;
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return null;
-  return at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
 function loginErrorMessage(code: string | undefined, err: unknown): string {
   switch (code) {
-    case 'ACCOUNT_LOCKED': {
-      const until = lockedUntilLabel(err);
-      return until
-        ? `Too many failed attempts. Your account is locked until ${until}, or until HR or ICT unlocks it.`
-        : 'Too many failed attempts. Your account is temporarily locked.';
-    }
-    case 'EMAIL_NOT_FOUND':
-      return 'No account found with this email address';
-    case 'INVALID_PASSWORD':
-      return 'Incorrect password. Please try again.';
+    // The server gives the same answer for an unknown account, a wrong password and a locked account,
+    // so the form cannot be used to find out who has an account. Its message explains the lockout.
+    case 'INVALID_CREDENTIALS':
+      return getApiErrorMessage(err, 'Incorrect email, student number or password.');
     case 'ACCOUNT_INACTIVE':
       return 'Your account is inactive. Please contact HR or ICT.';
-    case 'STUDENT_NOT_FOUND':
-      return 'No student found with this ID or email';
-    case 'ACCOUNT_NOT_LINKED':
-      return 'Student account not linked. Please contact the administrator.';
     default:
       return getApiErrorMessage(err, 'Login failed. Please check your credentials.');
   }

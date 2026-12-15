@@ -34,6 +34,13 @@ export type OrgAppointment = {
   endDate: string | null;
   unitName?: string;
   unitType?: OrgUnitType;
+  appointedBy?: string | null;
+  allowanceLabel?: string | null;
+  allowanceAmount?: number | null;
+  termNumber?: number;
+  endReason?: string | null;
+  hasLetter?: boolean;
+  notes?: string | null;
 };
 
 export type OrgAcademicDepartment = {
@@ -107,6 +114,10 @@ export type AppointmentInput = {
   isActing: boolean;
   startDate?: string | null;
   endDate?: string | null;
+  appointedBy?: string | null;
+  allowanceLabel?: string | null;
+  allowanceAmount?: number | null;
+  notes?: string | null;
 };
 
 const BASE = '/hr/organization';

@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 import type { Report, ReportFilter } from '@/types';
 
 export const reportService = {
@@ -69,11 +70,7 @@ export const reportService = {
     try {
       const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
       const q = format === 'xlsx' ? '?format=xlsx' : '?format=csv';
-      const response = await fetch(`${base}/reports/${id}/download${q}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('kcu-token')}`,
-        },
-      });
+      const response = await authFetch(`${base}/reports/${id}/download${q}`);
       if (!response.ok) {
         const err = await response.json().catch(() => ({ message: response.statusText }));
         throw new Error((err as any)?.message || 'Download failed');

@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 
@@ -304,10 +305,7 @@ export const graduationRegistrationService = {
     if (params.rsvpStatus) q.set('rsvpStatus', params.rsvpStatus);
     if (params.institutionalClearance) q.set('institutionalClearance', params.institutionalClearance);
     const qs = q.toString();
-    const token = typeof window !== 'undefined' ? localStorage.getItem('kcu-token') : null;
-    const res = await fetch(`${API_BASE}/graduation-registrations/export${qs ? `?${qs}` : ''}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const res = await authFetch(`${API_BASE}/graduation-registrations/export${qs ? `?${qs}` : ''}`);
     if (!res.ok) throw new Error('Export failed');
     const blob = await res.blob();
     const disposition = res.headers.get('Content-Disposition') || '';
@@ -317,10 +315,7 @@ export const graduationRegistrationService = {
   },
 
   async fetchSignatureBlob(id: string): Promise<Blob | null> {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('kcu-token') : null;
-    const res = await fetch(`${API_BASE}/graduation-registrations/${id}/signature`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const res = await authFetch(`${API_BASE}/graduation-registrations/${id}/signature`);
     if (!res.ok) return null;
     return res.blob();
   },

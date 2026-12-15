@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navAllowed, resolveHomePath, routeAllowed, shouldNestClinicalNavItems, shouldNestHrNavItems } from '@/lib/nav-permissions';
+import { hasAnyPermission, navAllowed, routeGuardProps, resolveHomePath, routeAllowed, shouldNestClinicalNavItems, shouldNestHrNavItems } from '@/lib/nav-permissions';
 
 const campusQaPerms = [
   'qa.review',
@@ -189,6 +189,18 @@ describe('HR module access', () => {
     expect(navAllowed(hrPerms, '/admin-settings')).toBe(false);
     expect(navAllowed(['academic.write'], '/curriculum-management')).toBe(true);
     expect(navAllowed(['admin.console'], '/admin-settings')).toBe(true);
+  });
+
+  it('opens leave pages by permission', () => {
+    expect(navAllowed(['hr.leave_request'], '/my-leave')).toBe(true);
+    expect(navAllowed(['hr.leave_request'], '/leave-approvals')).toBe(true);
+    expect(navAllowed(['hr.leave_request'], '/hr/leave')).toBe(false);
+    expect(navAllowed(hrPerms, '/hr/leave')).toBe(true);
+    expect(navAllowed(hrPerms, '/hr/leave-settings')).toBe(true);
+    expect(navAllowed(['hr.read'], '/hr/leave-settings')).toBe(false);
+    // The page guard must agree with the menu: one of the permissions is enough.
+    expect(hasAnyPermission(['hr.leave_request'], routeGuardProps('/leave-approvals').requiredPermissionSets)).toBe(true);
+    expect(hasAnyPermission(['hr.read'], routeGuardProps('/hr/leave').requiredPermissionSets)).toBe(true);
   });
 
   it('Staff sees My Appraisal and not HR module', () => {

@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { authFetch } from '@/lib/session';
 import type { Student, StudentAttendance } from '@/types';
 import type {
   ClassAttendanceSummaryReport,
@@ -97,7 +98,6 @@ export const studentService = {
     status?: string;
     heldBack?: boolean;
   }, filename?: string): Promise<void> => {
-    const token = localStorage.getItem('kcu-token');
     const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
     const qs = new URLSearchParams();
     if (params?.search) qs.set('search', params.search);
@@ -111,9 +111,7 @@ export const studentService = {
     if (params?.heldBack === true) qs.set('heldBack', 'true');
     if (params?.heldBack === false) qs.set('heldBack', 'false');
 
-    const response = await fetch(`${base}/students/export?${qs.toString()}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const response = await authFetch(`${base}/students/export?${qs.toString()}`);
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
       throw new Error(err?.message || 'Export failed');

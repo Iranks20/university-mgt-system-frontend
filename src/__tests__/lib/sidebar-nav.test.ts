@@ -8,6 +8,7 @@ import {
   withMenuOff,
   withMenuOn,
 } from '@/lib/sidebar-nav';
+import { routeAllowed } from '@/lib/nav-permissions';
 
 const LECTURER = [
   'academic.personal_schedule', 'academic.read', 'academic.venues', 'analytics.core_dashboard',
@@ -66,6 +67,60 @@ describe('sidebar', () => {
   it('uses the university overview as Dashboard only for people who have it', () => {
     expect(dashboardPathFor(LECTURER)).toBe('/dashboard');
     expect(dashboardPathFor([...HEAD_OF_DEPARTMENT, 'analytics.mgmt_overview'])).toBe('/management-overview');
+  });
+});
+
+describe('leave menus', () => {
+  const STAFF = ['staff.timeclock', 'staff.record_read', 'hr.appraisal_submit', 'hr.leave_request', 'settings.read', 'notifications.self'];
+
+  it('gives every staff member My Leave but not the HR leave pages', () => {
+    expect(labels(STAFF)).toContain('My Leave');
+    expect(labels(STAFF)).not.toContain('Leave Approvals');
+    expect(labels(STAFF)).not.toContain('Leave');
+    expect(menuOpen(STAFF, '/hr/leave-settings')).toBe(false);
+  });
+
+  it('shows HR the approvals list and the HR leave page', () => {
+    const hr = [...HR_MANAGER, 'hr.leave_request'];
+    expect(labels(hr)).toEqual(expect.arrayContaining(['My Leave', 'Leave Approvals', 'Leave']));
+    const items = buildSidebar(hr);
+    expect(folderIdForPath(items, '/hr/leave')).toBe('human-resources');
+  });
+});
+
+describe('employee file menus', () => {
+  const STAFF = ['staff.timeclock', 'staff.record_read', 'hr.appraisal_submit', 'hr.leave_request', 'settings.read', 'notifications.self'];
+
+  it('gives every staff member My Profile, but not students or the HR contracts page', () => {
+    expect(labels(STAFF)).toContain('My Profile');
+    expect(menuOpen(STAFF, '/hr/contracts')).toBe(false);
+    expect(labels(STUDENT)).not.toContain('My Profile');
+  });
+
+  it('puts Contracts in the HR folder for HR', () => {
+    const items = buildSidebar(HR_MANAGER);
+    expect(folderIdForPath(items, '/hr/contracts')).toBe('human-resources');
+  });
+
+  it('opens Contracts with any one HR permission', () => {
+    expect(menuOpen(['hr.read'], '/hr/contracts')).toBe(true);
+    expect(menuOpen(['staff.write'], '/hr/contracts')).toBe(true);
+  });
+});
+
+describe('staff exit menus', () => {
+  const STAFF = ['staff.timeclock', 'staff.record_read', 'hr.appraisal_submit', 'hr.leave_request', 'settings.read', 'notifications.self'];
+
+  it('puts Exits in the HR folder and keeps it from ordinary staff', () => {
+    expect(folderIdForPath(buildSidebar(HR_MANAGER), '/hr/exits')).toBe('human-resources');
+    expect(menuOpen(['hr.read'], '/hr/exits')).toBe(true);
+    expect(menuOpen(STAFF, '/hr/exits')).toBe(false);
+  });
+
+  it('lets any staff member open the handover page from a notification without a menu entry', () => {
+    expect(routeAllowed(STAFF, '/exit-tasks')).toBe(true);
+    expect(routeAllowed(STUDENT, '/exit-tasks')).toBe(false);
+    expect(visibleMenus(STAFF).some((m) => m.path === '/exit-tasks')).toBe(false);
   });
 });
 
